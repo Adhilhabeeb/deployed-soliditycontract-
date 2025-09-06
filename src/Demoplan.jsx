@@ -1,17 +1,64 @@
 // Demoplanet .js
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import gsap from "gsap";
+
 import ScrollTrigger from "gsap/ScrollTrigger";
 import ScrollSmoother from "gsap/ScrollSmoother";
 import { time } from "three/tsl";
 let introfunyction;
+import { useMediaQuery } from 'react-responsive'
+
+
+
+
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
+import { REVISION } from 'three'
+
+// Async loader function
+async function loadModels(path, renderer) {
+  let mixer;
+  const loader = new GLTFLoader()
+
+  // Use a CDN for the Basis transcoder
+  const THREE_PATH = `https://unpkg.com/three@0.${REVISION}.x`
+  const ktx2Loader = new KTX2Loader()
+    .setTranscoderPath(`${THREE_PATH}/examples/jsm/libs/basis/`)
+    .detectSupport(renderer)
+
+  loader.setKTX2Loader(ktx2Loader)
+
+  try {
+    const gltf = await loader.loadAsync(
+      path,
+      (xhr) => {
+        console.log(((xhr.loaded / xhr.total) * 100).toFixed(2) + '% loaded')
+      }
+    )
+    console.log('model loaded')
+  
+    if (gltf.animations && gltf.animations.length) {
+     
+        mixer = new THREE.AnimationMixer(gltf.scene);
+
+        gltf.animations.forEach((clip) => {
+            mixer.clipAction(clip).play();
+        });
+    }
+    return {gltf,mixer}
+  } catch (error) {
+    console.error('an error happened', error)
+  }
+}
 
 
 gsap.registerPlugin(ScrollTrigger,ScrollSmoother);
 
 ScrollTrigger.defaults({ markers: { startColor: "white", endColor: "white" } });
 const Demoplanet = () => {
+  let centerplanetscale=1.2
+  
   const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 //   let smoother = ScrollSmoother.create({
@@ -21,6 +68,7 @@ const pointer = new THREE.Vector2();
 // });
 const cameraDirection = new THREE.Vector3();
    let scrolling = false;
+   let models=useRef([]);
   const mountRef = useRef(null);
   let currentplanet=useRef();
   console.log(currentplanet.current,"itann pllannnnnd")
@@ -58,7 +106,7 @@ function animationelemntf(element) {
   let ani3ypo=-12
   let ani6ypo=-17
   timel.current.clear()
-        element.material.color=new THREE.Color("red")
+        // element.material.color=new THREE.Color("red")
 console.log(cameraDirection,"cameradirection")
 currentplanet.current=element
 console.log(currentplanet.current,"itann pllannnnnd",scrolling,cameraref.current)
@@ -88,7 +136,7 @@ timel.current.to(cameraref.current.position,{
 
 //6
 timel.current.to(currentplanet.current.scale,{
-x:8.5,y:8.5,z:8.5,duration:3
+x:9,y:9,z:9,duration:3
 },6)
 timel.current.to(currentplanet.current.position,{
   y:ani6ypo,duration:3,x:-1,z:0,
@@ -109,7 +157,22 @@ timel.current.to(currentplanet.current.position,{
 
 }
 
-  useLayoutEffect(() => {
+
+
+
+
+
+  useLayoutEffect(
+    ()=>{
+
+
+
+
+
+    
+   let fetch=  async() => {
+
+    // console.log(model,"modellll")
     
     let planets = [];
     let progrss=0;
@@ -122,6 +185,8 @@ timel.current.to(currentplanet.current.position,{
     // 1. Set up scene, camera, renderer
     planetgroup.position.y=-1
     const scene = new THREE.Scene();
+    let light= new THREE.AmbientLight(0xffffff, 1); // soft white light
+    scene.add(light);
     scene.add(planetgroup);
     // planetgroup.rotation.x = Math.PI / 2;
     let i = Math.PI / 2;
@@ -140,7 +205,7 @@ timel.current.to(currentplanet.current.position,{
     camera.getWorldDirection(cameraDirection);
     cameraref.current=camera
     camera.position.z = 6;
-// camera.position.y=2
+// camera.position.y=0.4
     //gs
 
     //gs
@@ -151,7 +216,13 @@ timel.current.to(currentplanet.current.position,{
       mountRef.current.clientHeight
     );
     renderer.setClearColor("#041640",1)
+  // loadmodels("../public/earthktx.glb",renderer) 
+ let {gltf:earthgltf,mixer:earthanimationmixer }= await  loadModels("earthktx.glb",renderer)
+ let {gltf:marsgltf,mixer:marsanimationmixer }= await  loadModels("marksktx.glb",renderer)
 
+console.log(marsgltf,"marsmodelee" ,marsanimationmixer )
+//  console.log(earthgltf,"earthmodelee" ,earthanimationmixer )
+//  scene.add(earthgltf.scene)
 // => change it to
 // renderer.setClearColorHex( 0xffffff, 1 );
     mountRef.current.appendChild(renderer.domElement);
@@ -159,10 +230,19 @@ timel.current.to(currentplanet.current.position,{
     // 2. Create a blue cube
     const geometry = new THREE.BoxGeometry();
     const material = new THREE.MeshBasicMaterial({ color: 0x0000ff });
-    const cube1 = new THREE.Mesh(geometry, material);
+    let  cube1 = new THREE.Mesh(geometry, material); 
+    if (earthgltf && earthgltf.scene) {
+      console.log(earthgltf.scene,"earthmodelee",cube1 )    
+      let earth=earthgltf.scene
+      cube1 = earth;
+    }
     scene.add(cube1);
+   
     cube1.name = "front";
-    cube1.scale.set(2,2,2)
+    console.log(cube1,"cube1")
+
+    animationelemntf(cube1)
+    cube1.scale.set(centerplanetscale,centerplanetscale,centerplanetscale)
     planets.push(cube1);
     planetgroup.add(cube1);
 
@@ -192,7 +272,12 @@ scene.add( axesHelper );
     ///2
     const geometry2 = new THREE.BoxGeometry();
     const material2 = new THREE.MeshBasicMaterial({ color: "red" });
-    const cube2 = new THREE.Mesh(geometry2, material2);
+    let  cube2 = new THREE.Mesh(geometry2, material2);
+     if (marsgltf && marsgltf.scene) {
+   
+      let mars=marsgltf.scene
+      cube2 = mars;
+    }
     scene.add(cube2);
     cube2.name = "right";
 
@@ -290,13 +375,19 @@ document.addEventListener("click", (event) => {
   raycaster.setFromCamera(pointer, camera);
 
   if (planets.length > 0) {
+
     const intersects = raycaster.intersectObjects(planets);
 
     for (let i = 0; i < intersects.length; i++) {
 let planet=intersects[i].object
+if (planets.includes(planet)) {
+  console.log(planet.parent,"intersected")
+}
 
 
-if (planet.name=="left" ||  planet.name=="right") {
+
+
+if (true) {
   
   introfunyction()
 }
@@ -333,7 +424,11 @@ if (planet.position.z==4) {
 gsap.to(planet.position,{
   x:-radius,duration:0.4,y:0,z:0,onComplete:()=>{
     planet.name="left"
-  planet.scale.set(1,1,1)
+    gsap.to(planet.scale,{
+      x:0.5,y:0.5,z:0.5 ,duration:0.4
+    })
+
+  // planet.scale.set(0.5,0.5,0.5)
 animationstill.current=false
   },
   onStart:()=>{
@@ -351,8 +446,13 @@ gsap.to(planet.position,{
   z:4,duration:0.4,x:0,y:0,onComplete:()=>{
     planet.name="front"
  animationelemntf(planet)
-
-  planet.scale.set(2,2,2)
+gsap.to(planet.scale,{
+      x:centerplanetscale,
+      y:centerplanetscale,
+      z:centerplanetscale
+      ,duration:0.4
+    })
+  // planet.scale.set(centerplanetscale,centerplanetscale,centerplanetscale)
   }
 
 })
@@ -367,7 +467,10 @@ gsap.to(planet.position,{
   x:radius,duration:0.4,y:0,z:0,
   onComplete:()=>{
     planet.name="left"
-  planet.scale.set(1,1,1)
+        gsap.to(planet.scale,{
+      x:0.5,y:0.5,z:0.5 ,duration:0.4
+    })
+  // planet.scale.set(0.5,0.5,0.5)
 
   }
 })
@@ -404,22 +507,28 @@ introfunyction
 
 
     const animate = () => {
+      let deltatieme=clock.getDelta()
     
-      scene.traverse(plane=>{
+      // scene.traverse(plane=>{
        
-        if (plane.isMesh && plane.name=="front") {
+      //   if (plane.isMesh && plane.name=="front") {
 
 
 
 
-        }else if (plane.isMesh && plane.name=="left") {
-          plane.material.color=new THREE.Color("yellow")
-        }  else if (plane.isMesh && plane.name=="right") {
-          plane.material.color=new THREE.Color("red")
+      //   }else if (plane.isMesh && plane.name=="left") {
+      //     plane.material.color=new THREE.Color("yellow")
+      //   }  else if (plane.isMesh && plane.name=="right") {
+      //     plane.material.color=new THREE.Color("red")
           
-        }
-      })
+      //   }
+      // })
       let t=clock.getElapsedTime()
+      if (earthanimationmixer) {
+
+
+        earthanimationmixer.update(deltatieme * 5.5);
+      }
     starmmesh.rotation.x = t * 0.05;
     starmmesh.rotation.y = t * 0.05;
     
@@ -474,7 +583,13 @@ introfunyction
       window.removeEventListener("resize", handleResize);
       //   mountRef.current.removeChild(renderer.domElement);
     };
-  });
+  }
+   
+  fetch()
+
+
+}
+);
 
   return (
     <div

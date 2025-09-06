@@ -5,15 +5,17 @@ import './App.css'
 import Demoplanet from './Demoplan'
 import Mainpage from './Mainpage'
 import Header from './Header'
+import Contract from './Contract'
 
 function App() {
   const [count, setCount] = useState(0)
 
   return (
     <>
-    <Header/>
+    {/* <Header/>
     <Mainpage/>
-   <Demoplanet/>
+   <Demoplanet/> */}
+   <Contract/>
     </>
   )
 }

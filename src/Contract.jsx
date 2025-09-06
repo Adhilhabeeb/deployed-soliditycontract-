@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ethers } from "ethers";
+import { contract2, contractABI2 } from "./Abi/contracts";
 
 const contractAddress = "0xaed49ba49e69d02139ec0c80a6b7d375b5b24bb9";
 
@@ -64,10 +65,18 @@ export default function Contract() {
     if (!window.ethereum) return alert("MetaMask not found!");
     const provider = new ethers.BrowserProvider(window.ethereum);
     const signer = await provider.getSigner();
-    const contract = new ethers.Contract(contractAddress, contractABI, signer);
+    // const contract = new ethers.Contract(contractAddress, contractABI, signer);
+    const contract = new ethers.Contract(contract2, contractABI2, signer);
 
-    const adminAddress = await contract.getadminaddres();
-    setAdmin(adminAddress);
+
+    const adminAddress = await contract.getallpatientsinhospital("amritha");
+    console.log(adminAddress,"adminAddress");
+   adminAddress.forEach((r, i) => {
+    console.log(`  at index ${i}  nme :${r.name}  age : ${r.age},r.bloodgroup ,${r.bloodgroup}`);
+
+  });
+
+    // setAdmin(adminAddress);
   }
 
   // change admin
